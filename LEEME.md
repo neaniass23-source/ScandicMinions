@@ -17,7 +17,7 @@ Pon el .jar en plugins/ y reinicia. Pruébalo primero en un servidor de pruebas.
 ## Comandos
 - /minion dar <jugador> <minero|granjero|lenador|cazador> [nivel]  (admin)
 - /minion recargar  (admin)
-- /minion recoger | mejorar | retirar  (sobre el último minion clicado, a 8 bloques o menos)
+- /minion recoger | mejorar | retirar | herramienta | quitar  (sobre el último minion clicado, a 8 bloques o menos)
 
 ## DeluxeMenus (opcional; necesita PlaceholderAPI)
 1. Copia deluxemenus/minion.yml a plugins/DeluxeMenus/gui_menus/
@@ -32,9 +32,8 @@ Para vender minions desde una tienda: `[console] minion dar %player_name% minero
 
 Placeholders: %scminion_tipo% dueno nivel almacen capacidad coste total limite
 
-## Límites de esta versión 1.0
-- Producen objetos con animación; no rompen bloques ni matan mobs reales.
-- Solo trabajan con el chunk cargado (sin progreso offline).
-- Protecciones: se respeta si el plugin deniega el clic en el bloque. Prueba con el tuyo
-  que nadie pueda colocar minions en zonas ajenas.
-- Pensado para Paper, no Folia.
+## Versión 2.0
+- Dale la herramienta haciendo clic en ella en tu inventario con el menú abierto.
+- Minero: pico. Granjero: azada (replanta). Leñador: hacha (solo troncos con hojas naturales).
+  Cazador: espada (monstruos, sin jefes). Pescador: caña (necesita agua cerca).
+- Mejoras con dinero: necesita Vault y un plugin de economía.

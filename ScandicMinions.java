@@ -21,9 +21,14 @@ public final class ScandicMinions extends JavaPlugin {
     /** Último minion que ha tocado cada jugador (lo usan los comandos y DeluxeMenus). */
     final Map<UUID, UUID> seleccion = new HashMap<>();
     NamespacedKey claveTipo, claveNivel, claveEntidad;
+    Trabajo trabajo;
 
     @Override public void onEnable() {
         saveDefaultConfig();
+        if (!actualizarConfig()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         claveTipo = new NamespacedKey(this, "tipo");
         claveNivel = new NamespacedKey(this, "nivel");
         claveEntidad = new NamespacedKey(this, "minion");
@@ -31,6 +36,8 @@ public final class ScandicMinions extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        trabajo = new Trabajo(this);
+        getServer().getPluginManager().registerEvents(trabajo, this);
         getServer().getPluginManager().registerEvents(new Eventos(this), this);
         Comando comando = new Comando(this);
         PluginCommand pc = Objects.requireNonNull(getCommand("minion"));
@@ -50,6 +57,21 @@ public final class ScandicMinions extends JavaPlugin {
         minions.values().forEach(this::quitarEntidades);
     }
 
+    /** Si el config.yml es de la versión 1.0, guarda una copia y pone el nuevo. */
+    private boolean actualizarConfig() {
+        File actual = new File(getDataFolder(), "config.yml");
+        if (YamlConfiguration.loadConfiguration(actual).getInt("version-config", 1) >= 2) return true;
+        try {
+            Files.move(actual.toPath(), new File(getDataFolder(), "config-antiguo.yml").toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            getLogger().severe("No se pudo actualizar config.yml: " + e);
+            return false;
+        }
+        saveDefaultConfig();
+        reloadConfig();
+        return true;
+    }
+
     // ---------- datos ----------
     private File archivo() { return new File(getDataFolder(), "datos.yml"); }
 
@@ -63,7 +85,27 @@ public final class ScandicMinions extends JavaPlugin {
                 Minion mn = new Minion(UUID.fromString(k), UUID.fromString(m.getString("dueno", "")),
                     m.getString("nombre"), m.getString("tipo"), m.getString("mundo"),
                     m.getDouble("x"), m.getDouble("y"), m.getDouble("z"), (float) m.getDouble("yaw"),
-                    m.getInt("nivel", 1), m.getInt("almacen"));
+                    m.getInt("nivel", 1));
+                mn.herramienta = m.getItemStack("herramienta");
+                List<?> lista = m.getList("objetos");
+                if (lista != null) for (Object o : lista) {
+                    if (!(o instanceof ItemStack item)) throw new IllegalStateException("Objeto ilegible en " + k);
+                    mn.objetos.add(item);
+                }
+                // Datos de la versión 1.0: el almacén era solo un número.
+                int antiguo = m.getInt("almacen");
+                Material producto = switch (mn.tipo) {
+                    case "minero" -> Material.COBBLESTONE;
+                    case "granjero" -> Material.WHEAT;
+                    case "lenador" -> Material.OAK_LOG;
+                    case "cazador" -> Material.ROTTEN_FLESH;
+                    default -> null;
+                };
+                while (antiguo > 0 && producto != null) {
+                    int n = Math.min(64, antiguo);
+                    mn.meter(new ItemStack(producto, n));
+                    antiguo -= n;
+                }
                 minions.put(mn.id, mn);
             }
         } catch (IOException | InvalidConfigurationException | RuntimeException e) {
@@ -82,7 +124,7 @@ public final class ScandicMinions extends JavaPlugin {
             s.set("dueno", m.dueno.toString()); s.set("nombre", m.nombreDueno);
             s.set("tipo", m.tipo); s.set("mundo", m.mundo);
             s.set("x", m.x); s.set("y", m.y); s.set("z", m.z); s.set("yaw", m.yaw);
-            s.set("nivel", m.nivel); s.set("almacen", m.almacen);
+            s.set("nivel", m.nivel); s.set("herramienta", m.herramienta); s.set("objetos", m.objetos);
         }
         try {
             File tmp = new File(getDataFolder(), "datos.tmp");
@@ -111,9 +153,22 @@ public final class ScandicMinions extends JavaPlugin {
         return s.replace("%tipo%", t == null ? m.tipo : t.getString("nombre", m.tipo))
             .replace("%dueno%", m.nombreDueno)
             .replace("%nivel%", String.valueOf(m.nivel))
-            .replace("%almacen%", String.valueOf(m.almacen))
+            .replace("%almacen%", String.valueOf(m.total()))
+            .replace("%estado%", m.estado)
+            .replace("%herramienta%", m.herramienta == null ? "Ninguna" : bonito(m.herramienta.getType()))
             .replace("%capacidad%", String.valueOf(dato(m.nivel, "capacidad")))
             .replace("%coste%", haySiguiente(m) ? String.valueOf(dato(m.nivel + 1, "coste")) : "-");
+    }
+
+    static String bonito(Material m) {
+        return switch (m.name().substring(m.name().lastIndexOf('_') + 1)) {
+            case "PICKAXE" -> "Pico";
+            case "AXE" -> "Hacha";
+            case "SWORD" -> "Espada";
+            case "HOE" -> "Azada";
+            case "ROD" -> "Caña";
+            default -> m.name();
+        };
     }
 
     void mensaje(CommandSender a, String clave, Minion m, int total) {
@@ -175,7 +230,7 @@ public final class ScandicMinions extends JavaPlugin {
             e.setChestplate(ropa(Material.LEATHER_CHESTPLATE, c));
             e.setLeggings(ropa(Material.LEATHER_LEGGINGS, c));
             e.setBoots(ropa(Material.LEATHER_BOOTS, c));
-            e.setItemInMainHand(new ItemStack(material(m, "herramienta", Material.STICK)));
+            e.setItemInMainHand(m.herramienta == null ? null : m.herramienta.clone());
         });
         Location arriba = l.clone().add(0, getConfig().getDouble("holograma.altura", 1.55), 0);
         m.holograma = l.getWorld().spawn(arriba, TextDisplay.class, d -> {
@@ -197,30 +252,39 @@ public final class ScandicMinions extends JavaPlugin {
             m.holograma.text(Texto.de(rellenar(String.join("<newline>", getConfig().getStringList("holograma.lineas")), m)));
     }
 
-    /** Una vez por segundo. Solo trabajan los minions en chunks cargados. */
+    /** Una vez por segundo. Solo con el chunk cargado. */
     private void tick() {
-        for (Minion m : minions.values()) {
+        for (Minion m : List.copyOf(minions.values())) {
             Location l = lugar(m);
             if (l == null || !l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4)) continue;
             if (m.cuerpo == null || !m.cuerpo.isValid() || m.holograma == null || !m.holograma.isValid())
                 crearEntidades(m, l);
-            ConfigurationSection t = tipo(m.tipo);
-            int capacidad = dato(m.nivel, "capacidad");
-            if (t == null || m.almacen >= capacidad) continue;
-            if (++m.espera < Math.max(1, dato(m.nivel, "segundos"))) continue;
-            m.espera = 0;
-            m.almacen = Math.min(capacidad, m.almacen + dato(m.nivel, "cantidad"));
+            try {
+                trabajo.avanzar(m, l);
+            } catch (RuntimeException e) {
+                getLogger().warning("Error en el minion " + m.id + ": " + e);
+            }
             actualizar(m);
-            m.cuerpo.setRightArmPose(new org.bukkit.util.EulerAngle(-1.8, 0, 0));
-            ArmorStand cuerpo = m.cuerpo;
-            getServer().getScheduler().runTaskLater(this, () -> {
-                if (cuerpo.isValid()) cuerpo.setRightArmPose(new org.bukkit.util.EulerAngle(-0.3, 0, 0));
-            }, 8L);
-            String s = t.getString("sonido", "");
-            if (!s.isEmpty()) l.getWorld().playSound(l, s, (float) getConfig().getDouble("sonidos.volumen-trabajo", 0.35), 1f);
-            if (getConfig().getBoolean("particulas-al-trabajar", true))
-                l.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, l.clone().add(0, 0.8, 0), 4, 0.3, 0.3, 0.3);
         }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getOpenInventory().getTopInventory().getHolder() instanceof Menu menu) {
+                Minion m = minions.get(menu.minion);
+                if (m == null) p.closeInventory(); else menu.pintar(this, m);
+            }
+        }
+    }
+
+    void animar(Minion m, Location l) {
+        ArmorStand cuerpo = m.cuerpo;
+        cuerpo.setRightArmPose(new org.bukkit.util.EulerAngle(-1.8, 0, 0));
+        getServer().getScheduler().runTaskLater(this, () -> {
+            if (cuerpo.isValid()) cuerpo.setRightArmPose(new org.bukkit.util.EulerAngle(-0.3, 0, 0));
+        }, 8L);
+        ConfigurationSection t = tipo(m.tipo);
+        String s = t == null ? "" : t.getString("sonido", "");
+        if (!s.isEmpty()) l.getWorld().playSound(l, s, (float) getConfig().getDouble("sonidos.volumen-trabajo", 0.35), 1f);
+        if (getConfig().getBoolean("particulas-al-trabajar", true))
+            l.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, l.clone().add(0, 0.8, 0), 4, 0.3, 0.3, 0.3);
     }
 
     // ---------- acciones ----------
@@ -262,22 +326,21 @@ public final class ScandicMinions extends JavaPlugin {
             case "recoger" -> recoger(p, m);
             case "mejorar" -> mejorar(p, m);
             case "retirar" -> retirar(p, m);
+            case "herramienta" -> darHerramienta(p, m, p.getInventory().getHeldItemSlot());
+            case "quitar" -> quitarHerramienta(p, m);
             default -> { }
         }
     }
 
     private void recoger(Player p, Minion m) {
-        if (m.almacen <= 0) { mensaje(p, "vacio", m, 0); return; }
-        Material mat = material(m, "produce", null);
-        if (mat == null) return;
-        int antes = m.almacen;
-        while (m.almacen > 0) {
-            int n = Math.min(m.almacen, mat.getMaxStackSize());
-            int sobra = p.getInventory().addItem(new ItemStack(mat, n)).values().stream().mapToInt(ItemStack::getAmount).sum();
-            m.almacen -= n - sobra;
-            if (sobra > 0) break;
+        if (m.objetos.isEmpty()) { mensaje(p, "vacio", m, 0); return; }
+        int antes = m.total();
+        for (Iterator<ItemStack> it = m.objetos.iterator(); it.hasNext(); ) {
+            ItemStack o = it.next();
+            int sobra = p.getInventory().addItem(o.clone()).values().stream().mapToInt(ItemStack::getAmount).sum();
+            if (sobra == 0) it.remove(); else o.setAmount(sobra);
         }
-        int total = antes - m.almacen;
+        int total = antes - m.total();
         if (total == 0) { mensaje(p, "inventario-lleno", m, 0); sonido(p, "error"); return; }
         actualizar(m);
         guardar();
@@ -285,9 +348,45 @@ public final class ScandicMinions extends JavaPlugin {
         sonido(p, "recoger");
     }
 
+    boolean sirve(Minion m, ItemStack item) {
+        ConfigurationSection t = tipo(m.tipo);
+        if (t == null || item == null || item.getType().isAir() || item.getAmount() != 1) return false;
+        String sufijo = t.getString("acepta", "");
+        return !sufijo.isEmpty() && (item.getType().name().equals(sufijo) || item.getType().name().endsWith("_" + sufijo));
+    }
+
+    /** Pasa la herramienta de una casilla del inventario al minion (cambia la anterior). */
+    void darHerramienta(Player p, Minion m, int casilla) {
+        ItemStack nueva = p.getInventory().getItem(casilla);
+        if (!sirve(m, nueva)) { mensaje(p, "herramienta-no-valida", m, 0); sonido(p, "error"); return; }
+        // Solo el dueño: así nadie mete objetos suyos en un minion ajeno por error.
+        if (!m.dueno.equals(p.getUniqueId())) { mensaje(p, "no-es-tuyo", m, 0); return; }
+        p.getInventory().setItem(casilla, m.herramienta);
+        m.herramienta = nueva.clone();
+        cambioHerramienta(p, m, "herramienta-puesta");
+    }
+
+    private void quitarHerramienta(Player p, Minion m) {
+        if (m.herramienta == null) return;
+        if (p.getInventory().firstEmpty() < 0) { mensaje(p, "inventario-lleno", m, 0); sonido(p, "error"); return; }
+        ItemStack vieja = m.herramienta;
+        m.herramienta = null;
+        p.getInventory().addItem(vieja);
+        cambioHerramienta(p, m, "herramienta-quitada");
+    }
+
+    private void cambioHerramienta(Player p, Minion m, String mensaje) {
+        m.espera = 0;
+        if (m.cuerpo != null) m.cuerpo.getEquipment().setItemInMainHand(m.herramienta == null ? null : m.herramienta.clone());
+        actualizar(m);
+        guardar();
+        mensaje(p, mensaje, m, 0);
+        sonido(p, "recoger");
+    }
+
     private void mejorar(Player p, Minion m) {
         if (!haySiguiente(m)) { mensaje(p, "nivel-maximo", m, 0); return; }
-        if (!Economia.cobrar(p, dato(m.nivel + 1, "coste"), getConfig().getString("moneda-mejoras", "xp"))) {
+        if (!Economia.cobrar(p, dato(m.nivel + 1, "coste"), getConfig().getString("moneda-mejoras", "vault"))) {
             mensaje(p, "sin-fondos", m, 0); sonido(p, "error"); return;
         }
         m.nivel++;
@@ -299,7 +398,7 @@ public final class ScandicMinions extends JavaPlugin {
     }
 
     private void retirar(Player p, Minion m) {
-        if (m.almacen > 0) { mensaje(p, "vacia-primero", m, 0); sonido(p, "error"); return; }
+        if (!m.objetos.isEmpty() || m.herramienta != null) { mensaje(p, "vacia-primero", m, 0); sonido(p, "error"); return; }
         if (tipo(m.tipo) == null) return;
         if (p.getInventory().firstEmpty() < 0) { mensaje(p, "inventario-lleno", m, 0); sonido(p, "error"); return; }
         if (minions.remove(m.id) == null) return;

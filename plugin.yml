@@ -1,5 +1,5 @@
 name: ScandicMinions
-version: 1.0.0
+version: 2.0.0
 main: es.scandic.minions.ScandicMinions
 api-version: '26.1.2'
 description: Minions en español

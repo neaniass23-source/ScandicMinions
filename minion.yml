@@ -10,6 +10,22 @@ items:
     lore:
       - '&7Dueño: &f%scminion_dueno%'
       - '&7Nivel: &f%scminion_nivel%'
+  herramienta:
+    material: ANVIL
+    slot: 10
+    update: true
+    display_name: '&#fffa74ʜᴇʀʀᴀᴍɪᴇɴᴛᴀ'
+    lore:
+      - '&7Actual: &f%scminion_herramienta%'
+      - '&7Estado: &f%scminion_estado%'
+      - '&eClic izquierdo: dar la de tu mano'
+      - '&eClic derecho: recuperarla'
+    left_click_commands:
+      - '[player] minion herramienta'
+      - '[refresh]'
+    right_click_commands:
+      - '[player] minion quitar'
+      - '[refresh]'
   recoger:
     material: CHEST
     slot: 11

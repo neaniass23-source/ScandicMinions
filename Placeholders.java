@@ -9,7 +9,7 @@ final class Placeholders extends PlaceholderExpansion {
 
     @Override public String getIdentifier() { return "scminion"; }
     @Override public String getAuthor() { return "Scandic"; }
-    @Override public String getVersion() { return "1.0.0"; }
+    @Override public String getVersion() { return "2.0.0"; }
     @Override public boolean persist() { return true; }
 
     @Override public String onPlaceholderRequest(Player p, String id) {
@@ -19,7 +19,7 @@ final class Placeholders extends PlaceholderExpansion {
         Minion m = pl.seleccionado(p);
         if (m == null) return "-";
         return switch (id) {
-            case "tipo", "dueno", "nivel", "almacen", "capacidad", "coste" -> pl.rellenar("%" + id + "%", m);
+            case "tipo", "dueno", "nivel", "almacen", "capacidad", "coste", "estado", "herramienta" -> pl.rellenar("%" + id + "%", m);
             default -> null;
         };
     }

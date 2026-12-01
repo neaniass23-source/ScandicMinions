@@ -1,3 +1,4 @@
+version-config: 2
 # Colores: <#fdbe6f>, &#fdbe6f, &a o <gradient:#fffa74:#fdbe6f>texto</gradient>
 
 menu:
@@ -17,47 +18,64 @@ holograma:
     - "<gradient:#fffa74:#fdbe6f><bold>ᴍɪɴɪᴏɴ %tipo%</bold></gradient>"
     - "<#a8e6cf>ᴅᴜᴇñᴏ: <white>%dueno%"
     - "<#ffd3b6>ɴɪᴠᴇʟ %nivel% <gray>• <white>%almacen%/%capacidad%"
+    - "<gray>%estado%"
 
 # Límite por jugador. Para dar más: permiso scminion.limite.10 (hasta 100)
 limite-por-defecto: 3
 
-# xp = niveles de experiencia | vault = dinero (necesita Vault y un plugin de economía)
-moneda-mejoras: xp
+# vault = dinero (necesita Vault y un plugin de economía) | xp = niveles de experiencia
+moneda-mejoras: vault
 
-# El nivel 1 es el inicial. "coste" es lo que cuesta subir A ese nivel.
+# segundos: tiempo entre trabajos | cantidad: mobs/bloques por trabajo
+# radio: alcance en bloques | coste: dinero para subir A ese nivel
 niveles:
-  1: { segundos: 30, cantidad: 1, capacidad: 64,   coste: 0 }
-  2: { segundos: 26, cantidad: 1, capacidad: 128,  coste: 5 }
-  3: { segundos: 22, cantidad: 1, capacidad: 256,  coste: 10 }
-  4: { segundos: 18, cantidad: 2, capacidad: 384,  coste: 15 }
-  5: { segundos: 15, cantidad: 2, capacidad: 576,  coste: 20 }
-  6: { segundos: 12, cantidad: 3, capacidad: 1024, coste: 30 }
+  1: { segundos: 10, cantidad: 1, radio: 3, capacidad: 128,  coste: 0 }
+  2: { segundos: 8,  cantidad: 1, radio: 3, capacidad: 256,  coste: 5000 }
+  3: { segundos: 7,  cantidad: 2, radio: 4, capacidad: 384,  coste: 15000 }
+  4: { segundos: 6,  cantidad: 2, radio: 4, capacidad: 576,  coste: 35000 }
+  5: { segundos: 5,  cantidad: 3, radio: 5, capacidad: 864,  coste: 75000 }
+  6: { segundos: 4,  cantidad: 4, radio: 5, capacidad: 1728, coste: 150000 }
 
+trabajo:
+  requiere-dueno-conectado: true
+  # Avisa a los plugins de protección antes de romper un bloque
+  comprobar-protecciones: true
+  desgastar-herramienta: true   # nunca la rompe: se para cuando queda 1 de durabilidad
+  cazador-ignora-mobs-con-nombre: true
+  # Mundos en los que los minions no trabajan
+  mundos-bloqueados: []
+
+# acepta: herramienta que se le puede dar
 tipos:
   minero:
     nombre: "ᴍɪɴᴇʀᴏ"
-    produce: COBBLESTONE
-    herramienta: IRON_PICKAXE
+    acepta: PICKAXE
     color-ropa: "#fdbe6f"
     sonido: block.stone.break
+    bloques: [STONE, COBBLESTONE, DEEPSLATE, COBBLED_DEEPSLATE, ANDESITE, DIORITE, GRANITE, TUFF, NETHERRACK, BASALT, END_STONE, COAL_ORE, IRON_ORE, COPPER_ORE, GOLD_ORE, REDSTONE_ORE, LAPIS_ORE, DIAMOND_ORE, EMERALD_ORE, DEEPSLATE_COAL_ORE, DEEPSLATE_IRON_ORE, DEEPSLATE_COPPER_ORE, DEEPSLATE_GOLD_ORE, DEEPSLATE_REDSTONE_ORE, DEEPSLATE_LAPIS_ORE, DEEPSLATE_DIAMOND_ORE, DEEPSLATE_EMERALD_ORE, NETHER_QUARTZ_ORE, NETHER_GOLD_ORE]
   granjero:
     nombre: "ɢʀᴀɴᴊᴇʀᴏ"
-    produce: WHEAT
-    herramienta: IRON_HOE
+    acepta: HOE
     color-ropa: "#a8e6cf"
     sonido: block.crop.break
+    bloques: [WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART]
   lenador:
     nombre: "ʟᴇñᴀᴅᴏʀ"
-    produce: OAK_LOG
-    herramienta: IRON_AXE
+    acepta: AXE
     color-ropa: "#b5835a"
     sonido: block.wood.break
   cazador:
     nombre: "ᴄᴀᴢᴀᴅᴏʀ"
-    produce: ROTTEN_FLESH
-    herramienta: IRON_SWORD
+    acepta: SWORD
     color-ropa: "#ff8b94"
-    sonido: entity.zombie.hurt
+    sonido: entity.player.attack.sweep
+  pescador:
+    nombre: "ᴘᴇꜱᴄᴀᴅᴏʀ"
+    acepta: FISHING_ROD
+    color-ropa: "#8ecae6"
+    sonido: entity.fishing_bobber.splash
+    # probabilidad de cada captura (peso)
+    capturas: { COD: 60, SALMON: 25, PUFFERFISH: 13, TROPICAL_FISH: 2 }
 
 # Cualquier sonido de Minecraft. Déjalo en "" para desactivarlo.
 sonidos:
@@ -72,6 +90,9 @@ sonidos:
 particulas-al-trabajar: true
 
 mensajes:
+  herramienta-puesta: "<green>El minion ya tiene su herramienta."
+  herramienta-quitada: "<yellow>Has recuperado la herramienta."
+  herramienta-no-valida: "<red>Este minion no puede usar ese objeto."
   prefijo: "<gradient:#fffa74:#fdbe6f>ᴍɪɴɪᴏɴs</gradient> <dark_gray>» "
   colocado: "<green>Minion colocado."
   limite: "<red>Has llegado a tu límite de minions."
@@ -85,5 +106,5 @@ mensajes:
   nivel-maximo: "<yellow>Ya está al nivel máximo."
   sin-fondos: "<red>No puedes pagar la mejora (coste: %coste%)."
   retirado: "<yellow>Has retirado el minion."
-  vacia-primero: "<red>Recoge todo su contenido antes de retirarlo."
+  vacia-primero: "<red>Recoge su contenido y su herramienta antes de retirarlo."
   sin-permiso: "<red>No tienes permiso."

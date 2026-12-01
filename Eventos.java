@@ -51,7 +51,7 @@ final class Eventos implements Listener {
         if (pl.tipo(tipo) == null) return;
         int nivel = datos.getOrDefault(pl.claveNivel, PersistentDataType.INTEGER, 1);
         Minion m = new Minion(UUID.randomUUID(), p.getUniqueId(), p.getName(), tipo, destino.getWorld().getName(),
-            l.getX(), l.getY(), l.getZ(), p.getLocation().getYaw() + 180f, nivel, 0);
+            l.getX(), l.getY(), l.getZ(), p.getLocation().getYaw() + 180f, nivel);
         pl.minions.put(m.id, m);
         ItemStack enMano = p.getInventory().getItem(e.getHand());
         enMano.setAmount(enMano.getAmount() - 1);
@@ -87,6 +87,11 @@ final class Eventos implements Listener {
         });
     }
 
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void danar(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (de(e.getEntity()) != null) e.setCancelled(true);
+    }
+
     @EventHandler
     public void manipular(PlayerArmorStandManipulateEvent e) {
         if (de(e.getRightClicked()) != null) e.setCancelled(true);
@@ -96,19 +101,29 @@ final class Eventos implements Listener {
     public void pulsar(InventoryClickEvent e) {
         if (!(e.getView().getTopInventory().getHolder() instanceof Menu menu)) return;
         e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getView().getTopInventory()) return;
-        if (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT) return;
-        String accion = switch (e.getRawSlot()) {
-            case 11 -> "recoger";
-            case 13 -> "mejorar";
-            case 15 -> "retirar";
+        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() == null) return;
+        ClickType c = e.getClick();
+        if (c != ClickType.LEFT && c != ClickType.RIGHT && c != ClickType.SHIFT_LEFT && c != ClickType.SHIFT_RIGHT) return;
+        boolean arriba = e.getClickedInventory() == e.getView().getTopInventory();
+        int casilla = e.getSlot();
+        String accion = !arriba ? "dar" : switch (e.getRawSlot()) {
+            case Menu.HERRAMIENTA -> "quitar";
+            case Menu.RECOGER -> "recoger";
+            case Menu.MEJORAR -> "mejorar";
+            case Menu.RETIRAR -> "retirar";
             default -> null;
         };
-        if (accion == null) return;
+        if (accion == null || (!arriba && e.getCurrentItem() == null)) return;
         pl.getServer().getScheduler().runTask(pl, () -> {
             if (p.getOpenInventory().getTopInventory().getHolder() != menu) return;
             pl.seleccion.put(p.getUniqueId(), menu.minion);
-            pl.accion(p, accion);
+            if (accion.equals("dar")) {
+                Minion elegido = pl.seleccionado(p);
+                if (elegido != null) pl.darHerramienta(p, elegido, casilla);
+                else pl.mensaje(p, "sin-seleccion", null, 0);
+            } else {
+                pl.accion(p, accion);
+            }
             Minion m = pl.minions.get(menu.minion);
             if (m != null) menu.pintar(pl, m);
         });

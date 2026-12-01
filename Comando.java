@@ -36,17 +36,18 @@ final class Comando implements TabExecutor {
             return true;
         }
         if (s instanceof Player p && p.hasPermission("scminion.usar")
-                && (sub.equals("recoger") || sub.equals("mejorar") || sub.equals("retirar"))) {
+                && List.of("recoger", "mejorar", "retirar", "herramienta", "quitar").contains(sub)) {
             pl.accion(p, sub);
             return true;
         }
-        s.sendMessage("/minion <recoger|mejorar|retirar|dar|recargar>");
+        s.sendMessage("/minion <recoger|mejorar|retirar|herramienta|quitar|dar|recargar>");
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
         if (a.length == 1) return filtrar(s.hasPermission("scminion.admin")
-            ? List.of("recoger", "mejorar", "retirar", "dar", "recargar") : List.of("recoger", "mejorar", "retirar"), a[0]);
+            ? List.of("recoger", "mejorar", "retirar", "herramienta", "quitar", "dar", "recargar")
+            : List.of("recoger", "mejorar", "retirar", "herramienta", "quitar"), a[0]);
         if (a.length == 3 && a[0].equalsIgnoreCase("dar")) {
             ConfigurationSection t = pl.getConfig().getConfigurationSection("tipos");
             return t == null ? List.of() : filtrar(List.copyOf(t.getKeys(false)), a[2]);
