@@ -5,11 +5,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
+      - name: Ordenar archivos
+        run: |
+          if [ -f ScandicMinions.java ]; then
+            mkdir -p src/main/java/es/scandic/minions src/main/resources
+            cp ./*.java src/main/java/es/scandic/minions/
+            cp plugin.yml config.yml src/main/resources/
+          fi
       - run: mvn -B package
+      - name: Comprobar que el jar no esta vacio
+        run: |
+          unzip -l target/*.jar | grep 'ScandicMinions.class'
+          unzip -l target/*.jar | grep 'plugin.yml'
       - uses: actions/upload-artifact@v4
         with:
           name: ScandicMinions
