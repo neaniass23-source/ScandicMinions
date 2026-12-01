@@ -1,0 +1,89 @@
+# Colores: <#fdbe6f>, &#fdbe6f, &a o <gradient:#fffa74:#fdbe6f>texto</gradient>
+
+menu:
+  # interno = menú del plugin | deluxemenus = ejecuta el comando de abajo
+  modo: interno
+  comando-deluxemenus: "dm open minion %player%"
+  titulo: "<gradient:#fffa74:#fdbe6f>ᴍɪɴɪᴏɴ %tipo%</gradient>"
+
+holograma:
+  altura: 1.55
+  sombra: true            # text shadow
+  fondo-transparente: true
+  color-fondo: "#000000"  # solo si fondo-transparente es false
+  opacidad-fondo: 100     # 0-255
+  ver-a-traves-de-bloques: false
+  lineas:
+    - "<gradient:#fffa74:#fdbe6f><bold>ᴍɪɴɪᴏɴ %tipo%</bold></gradient>"
+    - "<#a8e6cf>ᴅᴜᴇñᴏ: <white>%dueno%"
+    - "<#ffd3b6>ɴɪᴠᴇʟ %nivel% <gray>• <white>%almacen%/%capacidad%"
+
+# Límite por jugador. Para dar más: permiso scminion.limite.10 (hasta 100)
+limite-por-defecto: 3
+
+# xp = niveles de experiencia | vault = dinero (necesita Vault y un plugin de economía)
+moneda-mejoras: xp
+
+# El nivel 1 es el inicial. "coste" es lo que cuesta subir A ese nivel.
+niveles:
+  1: { segundos: 30, cantidad: 1, capacidad: 64,   coste: 0 }
+  2: { segundos: 26, cantidad: 1, capacidad: 128,  coste: 5 }
+  3: { segundos: 22, cantidad: 1, capacidad: 256,  coste: 10 }
+  4: { segundos: 18, cantidad: 2, capacidad: 384,  coste: 15 }
+  5: { segundos: 15, cantidad: 2, capacidad: 576,  coste: 20 }
+  6: { segundos: 12, cantidad: 3, capacidad: 1024, coste: 30 }
+
+tipos:
+  minero:
+    nombre: "ᴍɪɴᴇʀᴏ"
+    produce: COBBLESTONE
+    herramienta: IRON_PICKAXE
+    color-ropa: "#fdbe6f"
+    sonido: block.stone.break
+  granjero:
+    nombre: "ɢʀᴀɴᴊᴇʀᴏ"
+    produce: WHEAT
+    herramienta: IRON_HOE
+    color-ropa: "#a8e6cf"
+    sonido: block.crop.break
+  lenador:
+    nombre: "ʟᴇñᴀᴅᴏʀ"
+    produce: OAK_LOG
+    herramienta: IRON_AXE
+    color-ropa: "#b5835a"
+    sonido: block.wood.break
+  cazador:
+    nombre: "ᴄᴀᴢᴀᴅᴏʀ"
+    produce: ROTTEN_FLESH
+    herramienta: IRON_SWORD
+    color-ropa: "#ff8b94"
+    sonido: entity.zombie.hurt
+
+# Cualquier sonido de Minecraft. Déjalo en "" para desactivarlo.
+sonidos:
+  colocar: block.anvil.land
+  abrir: block.chest.open
+  recoger: entity.item.pickup
+  mejorar: entity.player.levelup
+  retirar: entity.item_frame.remove_item
+  error: entity.villager.no
+  volumen-trabajo: 0.35
+
+particulas-al-trabajar: true
+
+mensajes:
+  prefijo: "<gradient:#fffa74:#fdbe6f>ᴍɪɴɪᴏɴs</gradient> <dark_gray>» "
+  colocado: "<green>Minion colocado."
+  limite: "<red>Has llegado a tu límite de minions."
+  sin-espacio: "<red>No hay espacio para colocarlo."
+  no-es-tuyo: "<red>Este minion es de <white>%dueno%<red>."
+  sin-seleccion: "<red>Primero haz clic en un minion y quédate cerca."
+  vacio: "<gray>El minion no tiene nada guardado."
+  recogido: "<green>Has recogido <white>%total%<green> objetos."
+  inventario-lleno: "<red>No tienes espacio en el inventario."
+  mejorado: "<green>Minion mejorado al nivel <white>%nivel%<green>."
+  nivel-maximo: "<yellow>Ya está al nivel máximo."
+  sin-fondos: "<red>No puedes pagar la mejora (coste: %coste%)."
+  retirado: "<yellow>Has retirado el minion."
+  vacia-primero: "<red>Recoge todo su contenido antes de retirarlo."
+  sin-permiso: "<red>No tienes permiso."

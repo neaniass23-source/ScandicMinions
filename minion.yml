@@ -1,0 +1,39 @@
+menu_title: '&#fdbe6fᴍɪɴɪᴏɴ %scminion_tipo%'
+size: 27
+update_interval: 1
+items:
+  info:
+    material: 'head-%scminion_dueno%'
+    slot: 4
+    update: true
+    display_name: '&#fffa74ɪɴꜰᴏʀᴍᴀᴄɪóɴ'
+    lore:
+      - '&7Dueño: &f%scminion_dueno%'
+      - '&7Nivel: &f%scminion_nivel%'
+  recoger:
+    material: CHEST
+    slot: 11
+    update: true
+    display_name: '&#a8e6cfʀᴇᴄᴏɢᴇʀ'
+    lore:
+      - '&7Guardado: &f%scminion_almacen%/%scminion_capacidad%'
+    left_click_commands:
+      - '[player] minion recoger'
+      - '[refresh]'
+  mejorar:
+    material: EXPERIENCE_BOTTLE
+    slot: 13
+    update: true
+    display_name: '&#ffd3b6ᴍᴇᴊᴏʀᴀʀ'
+    lore:
+      - '&7Coste: &f%scminion_coste%'
+    left_click_commands:
+      - '[player] minion mejorar'
+      - '[refresh]'
+  retirar:
+    material: BARRIER
+    slot: 15
+    display_name: '&#ff8b94ʀᴇᴛɪʀᴀʀ'
+    left_click_commands:
+      - '[player] minion retirar'
+      - '[close]'

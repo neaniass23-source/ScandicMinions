@@ -1,0 +1,15 @@
+name: ScandicMinions
+version: 1.0.0
+main: es.scandic.minions.ScandicMinions
+api-version: '26.1.2'
+description: Minions en español
+softdepend: [PlaceholderAPI, Vault, DeluxeMenus]
+commands:
+  minion:
+    description: Comandos de minions
+    aliases: [minions, scminion]
+permissions:
+  scminion.usar:
+    default: true
+  scminion.admin:
+    default: op
